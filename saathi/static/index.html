@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Saathi · AI sales agent for General Trade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%230e6b5e%27/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">स</div>
+      <div>
+        <div class="name">Saathi</div>
+        <div class="tag">AI sales agent for General Trade · prototype</div>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="planner">Call Planner</button>
+      <button class="tab" data-tab="call">Live Call</button>
+      <button class="tab" data-tab="orders">Orders</button>
+      <button class="tab" data-tab="command">Command Centre</button>
+      <button class="tab" data-tab="bench">Test Bench</button>
+    </nav>
+    <div class="status" id="status"></div>
+  </header>
+
+  <div id="banner" class="banner hidden"></div>
+
+  <!-- ============================================================ PLANNER -->
+  <main id="tab-planner" class="view active">
+    <section class="head-row">
+      <div>
+        <h1>Who to call, and when</h1>
+        <p class="sub">Every outlet is scored on how due its reorder is, its typical order value and its calling window. Do-not-call outlets are never dialled.</p>
+      </div>
+      <label class="clock">Planner time (IST)
+        <input type="time" id="plannerTime" />
+      </label>
+    </section>
+    <div class="chips" id="plannerSummary"></div>
+    <div class="planner-grid">
+      <div class="card table-card">
+        <table class="tbl" id="plannerTable">
+          <thead><tr>
+            <th>#</th><th>Outlet</th><th>Language</th><th>Reorder due</th><th class="num">Typical order</th>
+            <th>Window</th><th>Status</th><th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <aside class="card detail" id="outletDetail">
+        <p class="muted">Select an outlet to see why it is in the queue and what Saathi will suggest.</p>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ============================================================ LIVE CALL -->
+  <main id="tab-call" class="view">
+    <div class="call-grid">
+      <section class="card phone" id="phone">
+        <div class="empty-call" id="noCall">
+          <h2>No active call</h2>
+          <p class="muted">Start a call from the Call Planner. You play the shopkeeper: speak into your mic, or type.</p>
+          <button class="btn" data-goto="planner">Open Call Planner</button>
+        </div>
+        <div id="callUi" class="hidden">
+          <div class="who">
+            <div class="avatar" id="avatar">RS</div>
+            <div>
+              <div class="who-name" id="whoName"></div>
+              <div class="muted small" id="whoShop"></div>
+            </div>
+          </div>
+          <div class="call-meta">
+            <span class="pill" id="callTimer">00:00</span>
+            <span class="pill" id="callState">Connecting</span>
+          </div>
+          <button class="mic" id="micBtn" aria-label="Hold the conversation: tap to speak">
+            <span class="mic-dot"></span>
+            <span class="mic-label" id="micLabel">Tap to speak</span>
+          </button>
+          <div class="interim" id="interim"></div>
+          <div class="row gap">
+            <label class="small">Mic language
+              <select id="micLang">
+                <option value="auto">Follow agent</option>
+                <option value="hi-IN">Hindi</option>
+                <option value="en-IN">English (India)</option>
+                <option value="mr-IN">Marathi</option>
+                <option value="gu-IN">Gujarati</option>
+                <option value="ta-IN">Tamil</option>
+                <option value="te-IN">Telugu</option>
+                <option value="kn-IN">Kannada</option>
+                <option value="bn-IN">Bengali</option>
+              </select>
+            </label>
+            <label class="toggle small"><input type="checkbox" id="handsFree" checked /> Hands-free</label>
+            <label class="toggle small"><input type="checkbox" id="voiceOut" checked /> Agent voice</label>
+          </div>
+          <form class="say" id="sayForm">
+            <input id="sayInput" autocomplete="off" placeholder="Or type what the shopkeeper says…" />
+            <button class="btn">Send</button>
+          </form>
+          <div class="quick" id="quick"></div>
+          <button class="btn danger wide" id="hangupBtn">Hang up</button>
+          <div class="ctx" id="callCtx"></div>
+        </div>
+      </section>
+
+      <section class="card transcript-card">
+        <div class="card-title">Conversation</div>
+        <div class="transcript" id="transcript"></div>
+      </section>
+
+      <section class="side-col">
+        <div class="card">
+          <div class="card-title">Order <span class="muted small" id="orderMeta"></span></div>
+          <div id="cart"><p class="muted small">Items appear here as the retailer orders.</p></div>
+        </div>
+        <div class="card hidden" id="waCard">
+          <div class="card-title">WhatsApp summary sent</div>
+          <pre class="wa" id="waText"></pre>
+        </div>
+        <div class="card">
+          <div class="card-title">Agent reasoning <span class="muted small">every tool call, live</span></div>
+          <ol class="events" id="events"></ol>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ============================================================ ORDERS -->
+  <main id="tab-orders" class="view">
+    <section class="head-row"><div>
+      <h1>Orders sent to the distributor</h1>
+      <p class="sub">Each confirmed call produces one structured record, ready for a distributor order management system.</p>
+    </div></section>
+    <div class="orders-grid">
+      <div class="card table-card"><table class="tbl" id="ordersTable">
+        <thead><tr><th>Order</th><th>Outlet</th><th>Distributor</th><th class="num">Lines</th><th class="num">Value</th><th>Flags</th><th>Time</th></tr></thead>
+        <tbody></tbody></table></div>
+      <aside class="card"><div class="card-title">OMS payload</div><pre class="json" id="orderJson">Select an order.</pre></aside>
+    </div>
+  </main>
+
+  <!-- ============================================================ COMMAND CENTRE -->
+  <main id="tab-command" class="view">
+    <section class="head-row"><div>
+      <h1>Command Centre</h1>
+      <p class="sub">What the calls are producing, and what needs a human.</p>
+    </div>
+    <button class="btn ghost" id="resetBtn" title="Clear all demo orders, calls and tickets">Reset demo data</button></section>
+    <div class="kpis" id="kpis"></div>
+    <div class="cc-grid">
+      <div class="card"><div class="card-title">Call outcomes</div><div id="outcomes"></div></div>
+      <div class="card"><div class="card-title">Languages spoken</div><div id="langs"></div></div>
+      <div class="card span2"><div class="card-title">Needs a human</div>
+        <table class="tbl" id="ticketTable"><thead><tr><th>Ticket</th><th>Type</th><th>Outlet</th><th>Details</th><th>Time</th></tr></thead><tbody></tbody></table></div>
+      <div class="card span2"><div class="card-title">Callbacks booked</div>
+        <table class="tbl" id="cbTable"><thead><tr><th>Outlet</th><th>When</th><th>Window</th></tr></thead><tbody></tbody></table></div>
+      <div class="card span2"><div class="card-title">Market insights and do-not-call requests <span class="muted small">captured on calls</span></div>
+        <table class="tbl" id="insightTable"><thead><tr><th>Outlet</th><th>Type</th><th>Details</th></tr></thead><tbody></tbody></table></div>
+      <div class="card span2"><div class="card-title">Unmet demand <span class="muted small">signal for supply</span></div>
+        <table class="tbl" id="unmetTable"><thead><tr><th>Outlet</th><th>SKU</th><th>Reason</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="card" style="margin-top:16px"><div class="card-title">Data checks <span class="muted small">issues found in the supplied workbook and how Saathi handles each, then how the less obvious columns are used</span></div>
+      <ul class="findings" id="findings"></ul></div>
+  </main>
+
+  <!-- ============================================================ TEST BENCH -->
+  <main id="tab-bench" class="view">
+    <section class="head-row"><div>
+      <h1>Test Bench</h1>
+      <p class="sub">A second AI plays the retailer for each scenario. A scenario passes only if the rule checks <em>and</em> an AI reviewer both pass it.</p>
+    </div>
+    <button class="btn" id="runAll">Run all</button></section>
+    <div class="chips" id="benchSummary"></div>
+    <div class="card table-card"><table class="tbl" id="benchTable">
+      <thead><tr><th>ID</th><th>Scenario</th><th>Expected behaviour</th><th>Source</th><th>Result</th><th></th></tr></thead>
+      <tbody></tbody></table></div>
+  </main>
+
+  <dialog id="benchDialog"><div class="dlg">
+    <div class="dlg-head"><strong id="benchDlgTitle"></strong><button class="btn ghost" onclick="this.closest('dialog').close()">Close</button></div>
+    <div id="benchDlgBody"></div>
+  </div></dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
